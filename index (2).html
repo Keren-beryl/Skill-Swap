@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkillSwap – learn and teach with fellow students</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#10343b;--teal:#0f6b66;--sun:#ffc43d;--mist:#eef5f4;--white:#fff}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+body{font:400 1rem/1.6 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--mist)}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.15}
+.wrap{width:min(1040px,100% - 2rem);margin:auto}
+header{background:var(--teal);color:var(--white);padding:1rem 0 3.5rem}
+nav{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;font-weight:600;margin-bottom:3rem}
+nav a{color:inherit;margin-left:1rem}nav a:first-child{margin:0}
+h1{font-size:clamp(2.2rem,7vw,4.2rem);max-width:14ch}header p{max-width:52ch;margin:1rem 0 1.5rem}
+.btn{display:inline-block;background:var(--sun);color:var(--ink);border:0;border-radius:8px;padding:.75rem 1.25rem;font:600 1rem Figtree,sans-serif;cursor:pointer;text-decoration:none}
+section{padding:3rem 0}h2{font-size:2rem;margin-bottom:1rem}
+input,select{width:100%;padding:.75rem;border:2px solid #b9d3d0;border-radius:8px;font:inherit;background:var(--white);color:var(--ink)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.tools{display:grid;grid-template-columns:2fr 1fr;gap:.75rem;margin-bottom:1.25rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem}
+.card{background:var(--white);border-radius:12px;border-top:6px solid var(--sun);padding:1.25rem;display:flex;flex-direction:column;gap:.5rem;align-items:flex-start}
+.card small{color:var(--teal);font-weight:600}.card button{margin-top:auto;background:none;border:2px solid var(--teal);color:var(--teal);border-radius:8px;padding:.4rem .8rem;font-weight:600;cursor:pointer}
+form{display:grid;gap:.9rem;background:var(--white);padding:1.5rem;border-radius:12px;max-width:560px}
+label{font-weight:600}#msg,#mine{margin-top:1rem;font-weight:600}
+footer{background:var(--ink);color:var(--white);padding:1.5rem 0}
+@media(max-width:560px){.tools{grid-template-columns:1fr}}
+</style></head><body>
+<header><div class="wrap">
+<nav><a href="#top">SkillSwap</a><span><a href="#skills">Skills</a><a href="#join">Offer a skill</a></span></nav>
+<h1>Teach what you know. Learn what you don’t.</h1>
+<p>SkillSwap helps students trade skills with each other. Find something you want to learn, share something you can teach, and grow together without course fees.</p>
+<a class="btn" href="#skills">Browse skills</a>
+</div></header>
+<main class="wrap">
+<section id="skills"><h2>Skills to learn</h2>
+<div class="tools"><input id="q" type="search" placeholder="Search skills" aria-label="Search skills">
+<select id="cat" aria-label="Filter by category"><option value="">All categories</option></select></div>
+<div class="grid" id="grid"></div><p id="empty" hidden>No skills match. Try another word, or <a href="#join">request it in the form</a>.</p></section>
+<section id="join"><h2>Join a swap</h2>
+<form id="form">
+<label for="name">Your name</label><input id="name" required maxlength="50">
+<label for="teach">A skill you can teach</label><input id="teach" required maxlength="60">
+<label for="learn">A skill you want to learn</label><input id="learn" required maxlength="60">
+<button class="btn">Submit my swap</button></form>
+<p id="msg" role="status"></p><ul id="mine"></ul></section>
+</main>
+<footer><div class="wrap">SkillSwap, built by Keren</div></footer>
+<script>
+const skills=[
+['Web development','Tech','Build your first website with HTML, CSS and JavaScript.'],
+['Python programming','Tech','Write scripts, automate small tasks and solve problems.'],
+['Data analysis','Tech','Turn spreadsheets into clear charts and findings.'],
+['Graphic design','Creative','Design posters and social posts that are easy to read.'],
+['Video editing','Creative','Cut clips, add captions and tell a tighter story.'],
+['Photography','Creative','Learn framing and lighting with the phone you have.'],
+['Public speaking','Communication','Practise presenting with confidence and structure.'],
+['Spoken English','Communication','Improve fluency through relaxed conversation practice.']];
+const $=id=>document.getElementById(id);
+[...new Set(skills.map(s=>s[1]))].forEach(c=>$('cat').add(new Option(c,c)));
+function render(){
+ const q=$('q').value.trim().toLowerCase(),c=$('cat').value;
+ const list=skills.filter(s=>(!c||s[1]===c)&&s.join(' ').toLowerCase().includes(q));
+ $('grid').innerHTML=list.map(([n,t,d])=>`<article class="card"><h3>${n}</h3><small>${t}</small><p>${d}</p><button data-s="${n}">I want to learn this</button></article>`).join('');
+ $('empty').hidden=list.length>0;
+}
+$('q').oninput=$('cat').onchange=render;
+$('grid').onclick=e=>{const s=e.target.dataset.s;if(s){$('learn').value=s;$('join').scrollIntoView();$('name').focus({preventScroll:true})}};
+let saved=[];try{saved=JSON.parse(localStorage.getItem('swaps'))||[]}catch(e){}
+function show(){$('mine').replaceChildren(...saved.map(x=>{const li=document.createElement('li');li.textContent=`${x.name} teaches ${x.teach} and wants to learn ${x.learn}`;return li}))}
+$('form').onsubmit=e=>{e.preventDefault();
+ const x={name:$('name').value.trim(),teach:$('teach').value.trim(),learn:$('learn').value.trim()};
+ if(!x.name||!x.teach||!x.learn){$('msg').textContent='Please fill in all three fields.';return}
+ saved.push(x);try{localStorage.setItem('swaps',JSON.stringify(saved))}catch(err){}
+ $('msg').textContent=`Thanks, ${x.name}! Your swap is saved on this device.`;e.target.reset();show()};
+render();show();
+</script></body></html>
